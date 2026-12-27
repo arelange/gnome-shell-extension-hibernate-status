@@ -86,6 +86,23 @@ export default class Prefs extends ExtensionPreferences {
     _errorSet(key) {
         return "Couldn't set the key '" + key + "'";
     }
+    _createPositionRow(settings, key, title) {
+        const positions = ['after-suspend', 'after-divider'];
+        const row = new Adw.ComboRow({
+            title,
+            model: Gtk.StringList.new([__('After Suspend'), __('After the divider')]),
+        });
+        const sync = () => {
+            row.selected = positions.indexOf(settings.get_string(key));
+        };
+        sync();
+        settings.connect(`changed::${key}`, sync);
+        row.connect('notify::selected', () => {
+            if (settings.get_string(key) !== positions[row.selected])
+                settings.set_string(key, positions[row.selected]);
+        });
+        return row;
+    }
     fillPreferencesWindow(window) {
         const page = new Adw.PreferencesPage({
             title: __('General'),
@@ -148,6 +165,19 @@ export default class Prefs extends ExtensionPreferences {
         dialog_group.add(suspend_then_hibernate_dialog_row);
 
         window._settings = this.getSettings();
+
+        const position_group = new Adw.PreferencesGroup({
+            title: __('Position'),
+            description: __('Where buttons should be placed in the power menu'),
+        });
+        page.add(position_group);
+        position_group.add(this._createPositionRow(
+            window._settings, 'hibernate-position', __('Hibernate')));
+        position_group.add(this._createPositionRow(
+            window._settings, 'hybrid-sleep-position', __('Hybrid sleep')));
+        position_group.add(this._createPositionRow(
+            window._settings, 'suspend-then-hibernate-position', __('Suspend then hibernate')));
+
         window._settings.bind('show-suspend', suspend_row, 'active',
             Gio.SettingsBindFlags.DEFAULT);
         window._settings.bind('show-hibernate', hibernate_row, 'active',

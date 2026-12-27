@@ -34,5 +34,29 @@
     <key type="b" name="show-suspend-then-hibernate-dialog">
       <default>false</default>
     </key>
+    <key type="s" name="hibernate-position">
+      <choices>
+        <choice value="after-suspend"/>
+        <choice value="after-divider"/>
+      </choices>
+      <default>'after-suspend'</default>
+      <summary>Where to place the Hibernate item in the power menu</summary>
+    </key>
+    <key type="s" name="hybrid-sleep-position">
+      <choices>
+        <choice value="after-suspend"/>
+        <choice value="after-divider"/>
+      </choices>
+      <default>'after-suspend'</default>
+      <summary>Where to place the Hybrid Sleep item in the power menu</summary>
+    </key>
+    <key type="s" name="suspend-then-hibernate-position">
+      <choices>
+        <choice value="after-suspend"/>
+        <choice value="after-divider"/>
+      </choices>
+      <default>'after-suspend'</default>
+      <summary>Where to place the Suspend then Hibernate item in the power menu</summary>
+    </key>
   </schema>
 </schemalist>

@@ -6,6 +6,10 @@ Originally developed by [@arelange](https://github.com/arelange) and then [@p91p
 
 Supports GNOME 45, 46, 47, and 48.
 
+## Position
+
+By default, the extension's buttons are placed after Suspend. Each of them can be moved after the divider instead in the extension's preferences.
+
 ## FAQ
 
 ### Hibernation does not work
