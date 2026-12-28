@@ -189,6 +189,7 @@ export default class HibernateButtonExtension extends Extension {
     _updateHibernate() {
         this._hibernateMenuItem.visible =
             this._haveHibernate && !Main.sessionMode.isLocked && this._setting.get_boolean('show-hibernate');
+        this._updateDivider();
     }
 
     _updateHaveHybridSleep() {
@@ -202,6 +203,7 @@ export default class HibernateButtonExtension extends Extension {
     _updateHybridSleep() {
         this._hybridSleepMenuItem.visible =
             this._haveHybridSleep && !Main.sessionMode.isLocked  && this._setting.get_boolean('show-hybrid-sleep');
+        this._updateDivider();
     }
 
     _updateHaveSuspendThenHibernate() {
@@ -215,6 +217,42 @@ export default class HibernateButtonExtension extends Extension {
     _updateSuspendThenHibernate() {
         this._suspendThenHibernateMenuItem.visible =
             this._haveSuspendThenHibernate && !Main.sessionMode.isLocked  && this._setting.get_boolean('show-suspend-then-hibernate');
+        this._updateDivider();
+    }
+
+    _findDivider() {
+        return this.systemMenu._systemItem.menu._getMenuItems().find(
+            item => item instanceof PopupMenu.PopupSeparatorMenuItem
+        );
+    }
+
+    // The shell only updates the divider when the menu opens, which is before
+    // we know which of our items are available
+    _updateDivider() {
+        const divider = this._findDivider();
+        if (divider)
+            this.systemMenu._systemItem.menu._updateSeparatorVisibility?.(divider);
+    }
+
+    // Place each item directly after its anchor. Anchors are looked up rather
+    // than counted, as other extensions may add items to the same menu.
+    _updatePositions() {
+        const menu = this.systemMenu._systemItem.menu;
+
+        // Reversed, so that items sharing an anchor end up in the order
+        // Suspend then Hibernate, Hibernate, Hybrid Sleep
+        for (const [menuItem, key] of [
+            [this._hybridSleepMenuItem, 'hybrid-sleep-position'],
+            [this._hibernateMenuItem, 'hibernate-position'],
+            [this._suspendThenHibernateMenuItem, 'suspend-then-hibernate-position'],
+        ]) {
+            const anchor = this._setting.get_string(key) === 'after-divider'
+                ? this._findDivider()
+                : menu._getMenuItems().find(item => item.label?.text === _('Suspend'));
+            const others = menu._getMenuItems().filter(item => item !== menuItem);
+            const index = others.indexOf(anchor);
+            menu.moveMenuItem(menuItem, index < 0 ? others.length : index + 1);
+        }
     }
 
     _updateDefaults() {
@@ -460,20 +498,16 @@ export default class HibernateButtonExtension extends Extension {
             () => this._onSuspendThenHibernateClicked()
         );
 
-        let afterSuspendPosition =
-            this.systemMenu._systemItem.menu.numMenuItems - 5;
+        this.systemMenu._systemItem.menu.addMenuItem(this._hybridSleepMenuItem);
+        this.systemMenu._systemItem.menu.addMenuItem(this._hibernateMenuItem);
+        this.systemMenu._systemItem.menu.addMenuItem(this._suspendThenHibernateMenuItem);
+        this._updatePositions();
 
-        this.systemMenu._systemItem.menu.addMenuItem(
-            this._hybridSleepMenuItem,
-            afterSuspendPosition
-        );
-        this.systemMenu._systemItem.menu.addMenuItem(
-            this._hibernateMenuItem,
-            afterSuspendPosition
-        );
-        this.systemMenu._systemItem.menu.addMenuItem(
-            this._suspendThenHibernateMenuItem,
-            afterSuspendPosition
+        this._setting.connectObject(
+            'changed::hibernate-position', () => this._updatePositions(),
+            'changed::hybrid-sleep-position', () => this._updatePositions(),
+            'changed::suspend-then-hibernate-position', () => this._updatePositions(),
+            this
         );
 
         this._menuOpenStateChangedId = this.systemMenu._systemItem.menu.connect(
@@ -507,6 +541,7 @@ export default class HibernateButtonExtension extends Extension {
     }
 
     disable() {
+        this._setting?.disconnectObject(this);
         this._setting = null;
         if (this._menuOpenStateChangedId) {
             this.systemMenu._systemItem.menu.disconnect(
